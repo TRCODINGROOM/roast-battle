@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roast Battle</title>
+<meta name="claude:search" content="Roast Battle is a live two-player insult game. Players pick a username and password, get matched with a random opponent who is also searching, then trade clean roasts in turns while the other side rates each burn with flames. It has voice typing, a word filter that blocks swearing and sexual words, and a red, black and blue arena look like a fight night poster.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#030305;--panel:#0b0c11;--line:#1c1f2a;--ink:#ecebe8;--mute:#8d8f99;--red:#b3001b;--red2:#ff2438;--blue:#0f2a57;--blue2:#5d8fd0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;letter-spacing:.01em}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 18px;font-weight:800}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue2);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea{font-size:16px;background:#0b0d14;border:2px solid var(--line);border-radius:10px;padding:12px 14px;width:100%}
+input:focus,textarea:focus{border-color:var(--blue)}
+.red{background:var(--red);color:#fff}.blue{background:var(--blue);color:#fff}.ghost{background:transparent;border:2px solid var(--line)}
+.hide{display:none!important}
+.err{color:var(--red2);font-weight:600;min-height:1.5em;font-size:15px}
+.note{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;border-bottom:3px solid var(--red);background:#000;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:3px;background:var(--blue)}
+.logo{display:flex;align-items:center;gap:10px;font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:.02em}
+.logo b{color:var(--red2);font-weight:400}.logo i{color:var(--blue2);font-style:normal}
+.me{margin-left:auto;display:flex;align-items:center;gap:10px;font-weight:700}
+.me span{background:var(--panel);border:2px solid var(--blue);border-radius:99px;padding:4px 12px;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:28px 16px 110px}
+</style>
+<header>
+  <div class="logo"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c2 6 9 9 9 17a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 5 3 6-1-6 0-11 2-15z" fill="#b3001b"/><path d="M16 15c1 3 5 5 5 9a5 5 0 0 1-10 0c0-3 2-4 3-5 0 2 1 3 2 3 0-3-1-5 0-7z" fill="#5d8fd0"/></svg><span><b>ROAST</b> <i>BATTLE</i></span><em class="pres">Now playing</em></div>
+  <div class="me"><span id="meName" class="hide"></span></div>
+</header>
+
+<main>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:780px){.hero{grid-template-columns:minmax(0,1fr)}}
+.poster{position:relative;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:5/4;border:2px solid var(--line)}
+.poster svg{width:100%;height:100%;display:block}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:22px}
+.tabs{display:flex;gap:6px;margin-bottom:18px;background:#0b0d14;padding:5px;border-radius:12px}
+.tabs button{flex:1;background:transparent;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--red);color:#fff}
+.tabs button[data-t=login][aria-selected=true]{background:var(--blue)}
+label{display:block;font-weight:700;margin:14px 0 6px;font-size:15px}
+.pw{position:relative}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:34px;padding:0 10px;font-size:13px;background:var(--line);color:var(--ink)}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sugg button{min-height:36px;padding:0 12px;background:#0b0d14;border:2px solid var(--blue);color:var(--blue2);font-size:14px}
+.go{width:100%;margin-top:18px;font-size:18px;min-height:52px}
+</style>
+<section id="sAuth">
+  <div class="hero">
+    <div>
+      <p class="kick">One stage. Two voices. No mercy.</p><h1 class="mt">ROAST<br><span>BATTLE</span></h1>
+      <p class="tag">Pick a name, get matched with a random challenger, and trade roasts three rounds each. Your opponent rates every burn. Most flames wins.</p>
+      <div class="poster" aria-hidden="true">
+        <svg viewBox="0 0 500 400" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <radialGradient id="gr" cx="0%" cy="45%" r="75%"><stop offset="0" stop-color="#ff1a30" stop-opacity=".75"/><stop offset=".55" stop-color="#5a0010" stop-opacity=".35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+            <radialGradient id="gb" cx="100%" cy="45%" r="75%"><stop offset="0" stop-color="#3f78d0" stop-opacity=".7"/><stop offset=".55" stop-color="#0a1f45" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+            <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000"/></linearGradient>
+            <filter id="smk"><feTurbulence type="fractalNoise" baseFrequency=".012 .03" numOctaves="3" seed="4"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .5 -.15"/></filter>
+            <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          </defs>
+          <rect width="500" height="400" fill="#020204"/>
+          <rect width="500" height="400" fill="url(#gr)"/><rect width="500" height="400" fill="url(#gb)"/>
+          <polygon points="236,0 264,0 330,400 170,400" fill="url(#beam)"/>
+          <rect width="500" height="400" filter="url(#smk)" opacity=".45"/>
+          <g fill="#000">
+            <path d="M58 400 C60 330 90 300 128 292 C112 280 104 262 106 240 C108 212 128 196 150 198 C174 200 190 220 188 246 C187 266 178 282 164 291 C206 300 232 330 236 400Z"/>
+            <path d="M442 400 C440 330 410 300 372 292 C388 280 396 262 394 240 C392 212 372 196 350 198 C326 200 310 220 312 246 C313 266 322 282 336 291 C294 300 268 330 264 400Z"/>
+          </g>
+          <g fill="none" stroke-width="2.5" stroke-linecap="round">
+            <path d="M150 198 C128 196 108 212 106 240 C104 262 112 280 128 292 C90 300 60 330 58 400" stroke="#ff2438" opacity=".95"/>
+            <path d="M350 198 C372 196 392 212 394 240 C396 262 388 280 372 292 C410 300 440 330 442 400" stroke="#6f9fe0" opacity=".95"/>
+          </g>
+          <rect x="0" y="250" width="500" height="150" fill="url(#fl)"/>
+          <text x="250" y="380" text-anchor="middle" font-family="'Barlow Condensed',sans-serif" font-weight="600" font-size="13" letter-spacing="5" fill="#8d8f99">THE RED CORNER  ·  VERSUS  ·  THE BLUE CORNER</text>
+        </svg>
+      </div>
+    </div>
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button data-t="new" aria-selected="true" role="tab">New player</button>
+        <button data-t="login" aria-selected="false" role="tab">Log back in</button>
+      </div>
+      <form id="fAuth" autocomplete="off" novalidate>
+        <label for="uName">Username</label>
+        <input id="uName" maxlength="20" placeholder="At least 3 characters" autocapitalize="off" spellcheck="false">
+        <div id="uMsg" class="note">Letters, numbers and _ only. 3–20 characters.</div>
+        <div id="sugg" class="sugg"></div>
+        <label for="uPw">Password</label>
+        <div class="pw"><input id="uPw" type="password" maxlength="1000" placeholder="6 to 1,000 characters"><button type="button" id="pwShow">Show</button></div>
+        <div class="note">Don't reuse a password from another site.</div>
+        <div id="aErr" class="err" role="alert"></div>
+        <button class="red go" id="aGo">Create account</button>
+      </form>
+      <div id="offline" class="hide" style="margin-top:14px">
+        <div class="note">Can't reach the game server right now (you need to be signed in to Claude). You can still practice against RoastBot.</div>
+        <button class="ghost go" id="guestBot">Practice as guest</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.lob{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:780px){.lob{grid-template-columns:minmax(0,1fr)}}
+.big{font-size:clamp(36px,6vw,58px)}
+.stats{display:flex;gap:12px;margin-top:18px}
+.stats div{flex:1;background:#0b0d14;border-radius:12px;padding:14px;text-align:center;border:2px solid var(--line)}
+.stats b{display:block;font-family:'Bebas Neue',sans-serif;font-size:34px;font-weight:400}
+.start{font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:34px;min-height:96px;width:100%;border-radius:16px;background:linear-gradient(100deg,var(--red) 0 50%,var(--blue) 50% 100%);letter-spacing:.03em;box-shadow:0 10px 0 #000}
+.start:active{transform:translateY(4px);box-shadow:0 6px 0 #000}
+.rules li{margin:6px 0}
+</style>
+<section id="sLobby" class="hide">
+  <div class="lob">
+    <div class="card">
+      <h2 class="big">Ready, <span id="lobName" style="color:var(--blue2)"></span>?</h2>
+      <p class="note" id="waitingCount">Checking who's online…</p>
+      <div class="stats"><div><b id="stW">0</b>Wins</div><div><b id="stL">0</b>Losses</div><div><b id="stF">0</b>Flames earned</div></div>
+      <div style="margin-top:22px"><button class="start" id="btnStart">START ROAST BATTLE</button></div>
+      <button class="ghost go" id="btnBot">Practice vs RoastBot</button>
+    </div>
+    <div class="card rules">
+      <h3 style="font-size:30px">House rules</h3>
+      <ul>
+        <li>You're matched with a random player who also pressed Start.</li>
+        <li>Three roasts each, taking turns. 60 seconds per turn.</li>
+        <li>Type and press <b>Enter</b>, or tap the mic to voice-type.</li>
+        <li>Rate each of your opponent's roasts from 1 to 5 flames.</li>
+                <li>Most flames after 6 roasts wins.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+.search{text-align:center;padding:40px 0}
+.reel{margin:30px auto;max-width:520px;height:120px;border-radius:18px;border:3px solid var(--red);outline:3px solid var(--blue);outline-offset:4px;background:#000;display:grid;place-items:center;overflow:hidden;position:relative}
+.reel span{font-family:'Bebas Neue',sans-serif;font-size:clamp(34px,7vw,54px);letter-spacing:.02em}
+.reel.lock{animation:pop .5s}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.08);box-shadow:0 0 60px var(--red)}100%{transform:scale(1)}}
+.dots::after{content:"";animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+</style>
+<section id="sSearch" class="hide">
+  <div class="search">
+    <h2 class="big" id="srTitle">Finding your opponent<span class="dots"></span></h2>
+    <div class="reel" id="reel"><span id="reelTxt">???</span></div>
+    <p class="note" id="srNote">Looking for someone else who started a roast battle.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <button class="ghost" id="srCancel">Cancel</button>
+      <button class="blue hide" id="srBot">Nobody around? Fight RoastBot</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
+.fighter{border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;border:3px solid transparent}
+.fighter.r{background:linear-gradient(90deg,#3a0610,#160307)}.fighter.b{background:linear-gradient(270deg,#071a45,#030816)}
+.fighter.turn.r{border-color:var(--red2)}.fighter.turn.b{border-color:var(--blue2)}
+.fighter h3{font-size:26px;overflow-wrap:anywhere}
+.fighter .fl{font-family:'Bebas Neue',sans-serif;font-size:30px}
+.vsx{font-family:'Bebas Neue',sans-serif;font-size:30px;color:var(--mute)}
+.status{display:flex;justify-content:space-between;align-items:center;margin:14px 0 8px;font-weight:700;gap:10px;flex-wrap:wrap}
+.timer{height:8px;background:#1a1d29;border-radius:9px;overflow:hidden}.timer i{display:block;height:100%;width:100%;background:var(--red);transition:width 1s linear}
+.feed{background:#000;border:2px solid var(--line);border-radius:16px;padding:16px;margin-top:14px;min-height:300px;max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:80%;padding:12px 16px;border-radius:16px;font-size:17px;overflow-wrap:anywhere}
+.msg small{display:block;font-weight:800;font-size:13px;margin-bottom:2px;opacity:.85}
+.msg.r{align-self:flex-start;background:#2a0710;border:2px solid var(--red)}
+.msg.b{align-self:flex-end;background:#08183d;border:2px solid var(--blue)}
+.msg.skip{opacity:.6;font-style:italic}
+.rate{display:flex;gap:2px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.rate button{min-height:36px;width:36px;padding:0;background:transparent;display:grid;place-items:center}
+.rate svg{width:24px;height:24px}
+.rate .lbl{font-size:13px;color:var(--mute);margin-right:6px}
+.empty{margin:auto;color:var(--mute);text-align:center}
+.comp{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:end}
+.comp textarea{resize:none;min-height:56px;max-height:160px}
+.mic{width:56px;min-height:56px;padding:0;background:var(--panel);border:2px solid var(--blue);display:grid;place-items:center}
+.mic.on{background:var(--red);border-color:var(--red2);animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(227,18,47,.3)}}
+.send{min-height:56px}
+.hint{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.hear{color:var(--blue2);font-style:italic}
+</style>
+<section id="sBattle" class="hide">
+  <div class="vs">
+    <div class="fighter r" id="fR"><h3 id="nR"></h3><span class="fl" id="flR">0</span></div>
+    <span class="vsx">VS</span>
+    <div class="fighter b" id="fB"><span class="fl" id="flB">0</span><h3 id="nB" style="text-align:right"></h3></div>
+  </div>
+  <div class="status"><span id="turnTxt"></span><span id="roundTxt" class="note"></span></div>
+  <div class="timer"><i id="timerBar"></i></div>
+  <div class="feed" id="feed" aria-live="polite"></div>
+  <div class="err" id="cErr" role="alert" style="margin-top:8px"></div>
+  <div class="comp">
+    <textarea id="box" rows="2" maxlength="300" placeholder="Type your roast and press Enter…"></textarea>
+    <button class="mic hide" id="mic" title="Voice typing" aria-label="Voice typing"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="red send" id="sendBtn">Roast</button>
+  </div>
+  <div class="hint"><span id="hear" class="hear"></span><span><span id="cnt">0</span>/300 · Shift+Enter for a new line</span></div>
+  <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+    <button class="ghost" id="leaveBtn">Leave battle</button>
+    <button class="blue hide" id="claimBtn">Opponent left? Claim the win</button>
+  </div>
+</section>
+
+<style>
+.res{text-align:center;padding:30px 0}
+.res .crown{font-family:'Bebas Neue',sans-serif;font-size:clamp(48px,10vw,96px);line-height:1}
+.scores{display:flex;justify-content:center;gap:16px;margin:24px 0;flex-wrap:wrap}
+.scores div{min-width:180px;border-radius:14px;padding:16px}
+.scores b{display:block;font-family:'Bebas Neue',sans-serif;font-size:48px;font-weight:400}
+</style>
+<section id="sResult" class="hide">
+  <div class="res">
+    <div class="crown" id="resTitle"></div>
+    <p class="note" id="resSub"></p>
+    <div class="scores">
+      <div style="background:#2a0710;border:2px solid var(--red)"><span id="rsNR"></span><b id="rsR">0</b>flames</div>
+      <div style="background:#08183d;border:2px solid var(--blue)"><span id="rsNB"></span><b id="rsB">0</b>flames</div>
+    </div>
+    <button class="start" id="againBtn" style="max-width:520px">NEW BATTLE</button>
+    <div><button class="ghost go" id="lobbyBtn" style="max-width:520px">Back to lobby</button></div>
+  </div>
+</section>
+</main>
+
+<style>
+.gear{position:fixed;left:16px;bottom:16px;width:56px;height:56px;border-radius:50%;padding:0;background:#000;border:2px solid var(--blue);display:grid;place-items:center;z-index:20}
+.gear svg{width:26px;height:26px}
+.set{position:fixed;left:16px;bottom:84px;width:min(340px,calc(100vw - 32px));background:var(--panel);border:2px solid var(--line);border-top:4px solid var(--red);border-radius:16px;padding:18px;z-index:20;box-shadow:0 20px 50px #000}
+.set h3{font-size:24px;margin-bottom:10px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border-radius:10px;border:2px solid var(--line);margin-top:8px;cursor:pointer}
+.opt input{width:20px;height:20px;margin-top:3px;flex:none;accent-color:var(--blue)}
+.opt b{display:block}
+</style>
+<button class="gear" id="gear" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+<div class="set hide" id="setPanel" role="dialog" aria-label="Settings">
+  <h3>Settings</h3>
+  <div class="note">Voice typing style</div>
+  <label class="opt"><input type="radio" name="vstyle" value="pro" checked><span><b>Professional</b><span class="note">Cleans out "um" and "uh", adds capitals and punctuation so it reads like a polished roast.</span></span></label>
+  <label class="opt"><input type="radio" name="vstyle" value="raw"><span><b>Casual</b><span class="note">Types exactly what you said, no clean-up.</span></span></label>
+  <button class="ghost go" id="logoutBtn">Log out</button>
+</div>
+
+<style>
+body{background:radial-gradient(1200px 600px at 0% 0%,rgba(179,0,27,.18),transparent 60%),radial-gradient(1200px 600px at 100% 0%,rgba(15,42,87,.45),transparent 60%),#030305;background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:49;box-shadow:inset 0 0 180px 40px #000}
+h1,h2,h3{letter-spacing:.04em}
+button{border-radius:3px;text-transform:uppercase;letter-spacing:.12em;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px}
+input,textarea{border-radius:3px;background:#06070a;border:1px solid #23262f}
+input:focus,textarea:focus{border-color:var(--red2);box-shadow:0 0 0 1px var(--red2),0 0 24px rgba(255,36,56,.25)}
+.red{background:linear-gradient(180deg,#d0001f,#8a0014);box-shadow:0 0 0 1px #ff2438 inset,0 8px 30px rgba(179,0,27,.45)}
+.blue{background:linear-gradient(180deg,#173a73,#0a1f42);box-shadow:0 0 0 1px #3c6cb0 inset,0 8px 30px rgba(15,42,87,.6)}
+.ghost{border:1px solid #2a2d38;color:var(--ink)}
+.ghost:hover{border-color:var(--blue2)}
+header{background:linear-gradient(180deg,#000,#07070b);border-bottom:1px solid #1c1f2a;padding:14px 22px}
+header::after{left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--red2) 30%,var(--blue2) 70%,transparent)}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:30px;letter-spacing:.12em}
+.logo b{color:var(--red2);text-shadow:0 0 18px rgba(255,36,56,.6)}.logo i{color:var(--blue2);text-shadow:0 0 18px rgba(93,143,208,.6)}
+.pres{font:600 11px 'Barlow Condensed',sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--mute);border:1px solid #2a2d38;padding:3px 8px;margin-left:6px;font-style:normal}
+@media(max-width:520px){.pres{display:none}}
+.me span{border-radius:2px;border:1px solid var(--blue2);background:#06070a;font-family:'Barlow Condensed',sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.kick{font:600 14px 'Barlow Condensed',sans-serif;letter-spacing:.4em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.mt{font-size:clamp(72px,13vw,150px);line-height:.86;letter-spacing:.03em;color:#f1efe9;text-shadow:0 0 40px rgba(255,36,56,.35)}
+.mt span{display:block;color:transparent;-webkit-text-stroke:2px var(--blue2);text-shadow:0 0 30px rgba(93,143,208,.45)}
+.tag{color:var(--mute);max-width:46ch;margin:18px 0 22px;font-size:17px}
+.poster{border-radius:2px;border:1px solid #1c1f2a;aspect-ratio:2.39/1.4;box-shadow:0 30px 80px #000}
+.poster::before,.poster::after{content:"";position:absolute;left:0;right:0;height:7%;background:#000;z-index:1}
+.poster::before{top:0}.poster::after{bottom:0}
+.card{background:linear-gradient(180deg,rgba(14,15,21,.92),rgba(6,7,10,.95));border:1px solid #1c1f2a;border-radius:3px;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
+.card h2,.card h3{text-shadow:0 0 30px rgba(255,36,56,.25)}
+.tabs{border-radius:3px;background:#05060a;border:1px solid #1c1f2a}
+.tabs button[aria-selected=true]{background:linear-gradient(180deg,#d0001f,#8a0014)}
+.tabs button[data-t=login][aria-selected=true]{background:linear-gradient(180deg,#173a73,#0a1f42)}
+label{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.15em;font-size:14px;color:#c9c7c1}
+.sugg button{border-radius:2px;border:1px solid var(--blue2);background:#06070a;color:#a9c6ef;text-transform:none;letter-spacing:.02em}
+.stats div{border-radius:2px;border:1px solid #1c1f2a;background:#05060a;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.15em;font-size:13px;color:var(--mute)}
+.stats b{color:#f1efe9;font-size:40px;letter-spacing:.04em}
+.start{border-radius:2px;background:linear-gradient(180deg,#d0001f,#7a0012);font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:.18em;box-shadow:0 0 0 1px #ff2438 inset,0 0 50px rgba(255,36,56,.35),0 18px 40px #000;transition:box-shadow .2s,transform .1s}
+.start:hover{box-shadow:0 0 0 1px #ff6070 inset,0 0 80px rgba(255,36,56,.55),0 18px 40px #000}
+.start:active{transform:translateY(2px);box-shadow:0 0 0 1px #ff2438 inset,0 0 40px rgba(255,36,56,.35)}
+.rules ul{padding-left:0;list-style:none;counter-reset:r}
+.rules li{counter-increment:r;padding:10px 0 10px 44px;position:relative;border-bottom:1px solid #15171f}
+.rules li::before{content:counter(r);position:absolute;left:0;top:6px;font:28px 'Bebas Neue',sans-serif;color:var(--red2)}
+.reel{border-radius:2px;border:1px solid #2a2d38;outline:0;height:150px;background:#000;box-shadow:0 0 0 1px #000,0 0 60px rgba(255,36,56,.15),0 0 120px rgba(15,42,87,.4)}
+.reel::before,.reel::after{content:"";position:absolute;left:0;right:0;height:16px;background:repeating-linear-gradient(90deg,#000 0 14px,#1a1b22 14px 24px);z-index:1}
+.reel::before{top:0}.reel::after{bottom:0}
+.reel span{font-size:clamp(44px,9vw,72px);letter-spacing:.08em}
+.reel.lock{animation:flash .7s}
+@keyframes flash{0%{filter:brightness(1)}30%{filter:brightness(2.2);box-shadow:0 0 120px var(--red2)}100%{filter:brightness(1)}}
+.fighter{border-radius:2px;border:1px solid #1c1f2a}
+.fighter.r{background:linear-gradient(90deg,rgba(179,0,27,.35),#07070a 80%)}.fighter.b{background:linear-gradient(270deg,rgba(15,42,87,.75),#07070a 80%)}
+.fighter.turn.r{border-color:var(--red2);box-shadow:0 0 30px rgba(255,36,56,.3)}.fighter.turn.b{border-color:var(--blue2);box-shadow:0 0 30px rgba(93,143,208,.3)}
+.fighter h3{font-size:30px;letter-spacing:.06em}.fighter .fl{font-size:38px}
+.vsx{font-size:38px;color:#f1efe9;text-shadow:0 0 20px rgba(255,36,56,.5),0 0 20px rgba(93,143,208,.5)}
+.status{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.14em;font-size:15px}
+.timer{height:3px;border-radius:0;background:#14161d}
+.feed{border-radius:2px;border:1px solid #1c1f2a;background:linear-gradient(180deg,#020203,#06070b)}
+.msg{border-radius:2px;font-size:18px;border:0!important;padding:14px 18px}
+.msg.r{background:linear-gradient(90deg,rgba(179,0,27,.28),rgba(179,0,27,.06));border-left:3px solid var(--red2)!important}
+.msg.b{background:linear-gradient(270deg,rgba(15,42,87,.7),rgba(15,42,87,.15));border-right:3px solid var(--blue2)!important;text-align:right}
+.msg.b .rate{justify-content:flex-end}
+.msg small{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.16em;font-size:12px;color:var(--mute);opacity:1}
+.rate button{text-transform:none;letter-spacing:0}
+.react{font-style:italic;color:#c9c7c1;opacity:.8;font-size:15px;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.08)}
+.typing{align-self:flex-start;color:var(--mute);font-family:'Barlow Condensed',sans-serif;letter-spacing:.14em;text-transform:uppercase;font-size:13px}
+.mic{border-radius:3px;background:#06070a;border:1px solid var(--blue2)}
+.mic.on{background:linear-gradient(180deg,#d0001f,#7a0012)}
+.res .crown{font-size:clamp(80px,16vw,170px);letter-spacing:.05em;text-shadow:0 0 60px currentColor}
+.scores div{border-radius:2px;border:1px solid #1c1f2a!important;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.15em}
+.scores div:first-child{background:linear-gradient(180deg,rgba(179,0,27,.35),#07070a)!important;border-top:2px solid var(--red2)!important}
+.scores div:last-child{background:linear-gradient(180deg,rgba(15,42,87,.8),#07070a)!important;border-top:2px solid var(--blue2)!important}
+.scores b{font-size:64px;letter-spacing:.04em}
+.gear{background:#000;border:1px solid #2a2d38;box-shadow:0 0 24px rgba(93,143,208,.25)}
+.gear:hover{border-color:var(--blue2)}
+.set{border-radius:3px;border:1px solid #1c1f2a;border-top:2px solid var(--red2);background:#07080c}
+.opt{border-radius:2px;border:1px solid #1c1f2a;text-transform:none;letter-spacing:0;font-family:Barlow,sans-serif;font-size:16px;color:var(--ink)}
+.opt:has(input:checked){border-color:var(--blue2);background:rgba(15,42,87,.35)}
+</style>
+<script>
+/* Standalone shim: stands in for Claude's runtime when this page runs outside claude.ai.
+   Accounts and stats are saved on this computer (localStorage). Online matchmaking needs the claude.ai version. */
+(function(){
+if(window.claude&&typeof window.claude.use==='function'){window.RB_RT=window.claude;return}
+const KEY='rb_local_db';let mem={};
+try{mem=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}};
+const subs=new Set();const notify=()=>subs.forEach(f=>{try{f()}catch(e){}});
+const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
+const snap=(path)=>({id:path.split('/').pop(),exists:path in mem,data:()=>clone(mem[path])});
+const kids=(col)=>Object.keys(mem).filter(k=>k.startsWith(col+'/')&&k.split('/').length===col.split('/').length+1);
+const db={
+  doc(path){return{
+    get:async()=>snap(path),
+    set:async d=>{mem[path]=clone(d);save();notify()},
+    update:async d=>{if(!(path in mem))throw new Error('not found');mem[path]=Object.assign({},mem[path],clone(d));save();notify()},
+    delete:async()=>{delete mem[path];save();notify()},
+    onSnapshot(fn){const f=()=>fn(snap(path));subs.add(f);setTimeout(f,0);return()=>subs.delete(f)}
+  }},
+  collection(col){const filters=[];const q={
+    where(k,op,v){filters.push([k,v]);return q},orderBy(){return q},limit(){return q},
+    _docs(){return kids(col).filter(p=>filters.every(([k,v])=>mem[p]&&mem[p][k]===v)).map(snap)},
+    get:async()=>({docs:q._docs()}),
+    onSnapshot(fn){const f=()=>fn({docs:q._docs()});subs.add(f);setTimeout(f,0);return()=>subs.delete(f)}
+  };return q}
+};
+function dictation(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR||/Electron/.test(navigator.userAgent))return null;
+  let rec=null,P=()=>{},F=()=>{},S=()=>{};
+  return{
+    onPartial(f){P=f},onFinal(f){F=f},onState(f){S=f},
+    start(){rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang='en-US';
+      rec.onresult=e=>{let part='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)F({text:r[0].transcript});else part+=r[0].transcript}P({text:part})};
+      rec.onend=()=>S({state:'idle',reason:'stopped'});
+      rec.onerror=e=>S({state:'idle',reason:e.error});
+      rec.start();S({state:'listening'});return Promise.resolve()},
+    stop(){if(rec)rec.stop();return Promise.resolve()}
+  };
+}
+window.RB_RT={use:async n=>n==='db'?db:n==='dictation'?dictation():null};
+})();
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+/* ---------- word filter ---------- */
+const STRONG=['fuck','fuk','fck','shit','cunt','bitch','biatch','whore','slut','porn','nigg','fagg','retard','asshole','pussy','penis','vagina','dildo','blowjob','handjob','orgasm','horny','boner','jizz','cum','semen','nude','naked','boob','tits','titty','milf','hentai','xxx','motherf','bastard','wank','twat','cocaine','heroin','methhead','nazi','hitler','kkk','pedo','molest','rapist','incest','erotic','fetish','stripper','hooker','prostitut'];
+const WORDS=['ass','asses','arse','damn','dammit','crap','crappy','piss','pissed','dick','dicks','dickhead','cock','cocks','tit','rape','raped','raping','sex','sexy','sexual','sexting','hoe','hoes','thot','wtf','stfu','kys','meth','weed','crack','fag','fags','nig','spic','chink','kike','coon','dyke','tranny','prick','anal','suck','sucks','balls','butt','nsfw','onlyfans','69','420'];
+const NAME_EXTRA=['sex','dick'];
+const PHRASES=['kill yourself','kill urself','killyourself','go die','end yourself','unalive yourself'];
+function norm(s){return s.toLowerCase().replace(/[@4]/g,'a').replace(/3/g,'e').replace(/[1!|]/g,'i').replace(/0/g,'o').replace(/[5$]/g,'s').replace(/7/g,'t').replace(/8/g,'b')}
+function single(s){return s.replace(/(.)\1+/g,'$1')}
+// for usernames / passwords: substring check on letters only
+const ALLOW=['sushit','kshit','ashita','dickens','dickinson','dickson','dickey','hancock','peacock','babcock','hitchcock','scunthorpe','cassex','essex','sussex','middlesex','shitake','shiitake','matsushita','yamashita','kinoshita','morishita'];
+function clean(a){for(const w of ALLOW)a=a.split(w).join('_');return a}
+function badCompact(s,strict){
+  const a=clean(norm(s).replace(/[^a-z]/g,'')),b=single(a);
+  const list=strict?STRONG.concat(NAME_EXTRA):STRONG;
+  for(const w of list){const sw=single(w);if(a.includes(w)||(sw.length>=4&&b.includes(sw)))return w}
+  for(const w of WORDS){if(a===w||b===w)return w}
+  return null;
+}
+// for roasts: whole words + strong roots inside words + spaced-out letters
+function badText(s){
+  const low=norm(s);
+  for(const p of PHRASES)if(low.replace(/\s+/g,' ').includes(p))return p;
+  const raw=s.toLowerCase().split(/[^a-z0-9@$!|]+/).filter(Boolean);
+  let toks=low.split(/[^a-z0-9]+/).filter(Boolean);
+  // join runs of single letters: "f u c k"
+  const joined=[];let run='';
+  for(const t of toks){if(t.length===1){run+=t}else{if(run.length>2)joined.push(run);run=''}}
+  if(run.length>2)joined.push(run);
+  toks=toks.concat(joined,raw.filter(t=>/^[0-9]+$/.test(t)));
+  for(let t of toks){
+    t=clean(t);const st=single(t);
+    if(WORDS.includes(t)||WORDS.includes(st))return t;
+    for(const w of STRONG){const sw=single(w);if(w.length>=4?(t.includes(w)||(sw.length>=4&&st.includes(sw))):(t===w||t===w+'s'))return t}
+  }
+  return null;
+}
+
+/* ---------- password hashing ---------- */
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function hashPw(pw,salt){
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:120000,hash:'SHA-256'},k,256);
+  return hex(bits);
+}
+
+/* ---------- state ---------- */
+let db=null,dict=null,me=null,meDisp='',mode='new',vstyle=store.get('rb_vstyle')||'pro';
+let hb=null,searchTimer=null,reelTimer=null,qUnsub=null,mUnsub=null,rUnsub=null,tick=null,searching=false;
+let match=null,roasts=[],matchId=null,bot=false,recorded=false,listening=false;
+const screens=['sAuth','sLobby','sSearch','sBattle','sResult'];
+function show(id){screens.forEach(s=>$(s).classList.toggle('hide',s!==id));window.scrollTo(0,0)}
+
+/* ---------- connect ---------- */
+const dbWait=setTimeout(()=>{if(!db)$('offline').classList.remove('hide')},10000);
+RB_RT.use('db').then(d=>{
+  db=d;clearTimeout(dbWait);
+  if(!d){$('offline').classList.remove('hide');return}
+  $('offline').classList.add('hide');
+  const saved=store.get('rb_user');
+  if(saved)db.doc('users/'+saved).get().then(s=>{if(s.exists)enter(saved,s.data())}).catch(()=>{});
+}).catch(()=>$('offline').classList.remove('hide'));
+let sampler=null;RB_RT.use('sample').then(x=>{sampler=x}).catch(()=>{});
+RB_RT.use('dictation').then(d=>{
+  dict=d;if(!d)return;
+  $('mic').classList.remove('hide');
+  d.onPartial(({text})=>{$('hear').textContent=text?'Hearing: '+text:''});
+  d.onFinal(({text})=>{$('hear').textContent='';if(!text)return;const box=$('box');const add=fmtVoice(text);box.value=(box.value.trim()?box.value.trim()+' ':'')+add;box.value=box.value.slice(0,300);onBox()});
+  d.onState(({state})=>{listening=state==='listening';$('mic').classList.toggle('on',listening);if(!listening)$('hear').textContent=''});
+}).catch(()=>{});
+
+/* ---------- voice formatting ---------- */
+function fmtVoice(t){
+  if(vstyle==='raw')return t.trim();
+  let s=' '+t.trim()+' ';
+  s=s.replace(/\b(um+|uh+|erm+|uhm+|hmm+|ah+)\b[,.]?/gi,' ').replace(/\b(you know|i mean|like),\s/gi,' ').replace(/\b(\w+)\s+\1\b/gi,'$1');
+  s=s.replace(/\s+/g,' ').trim();
+  s=s.replace(/\s+([,.!?])/g,'$1').replace(/\bi\b/g,'I').replace(/\bi'(m|ve|ll|d)\b/gi,"I'$1");
+  s=s.replace(/(^|[.!?]\s+)([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+  if(s&&!/[.!?]$/.test(s))s+=/\b(you|your|you're)\b/i.test(s.split(' ').slice(-3).join(' '))?'!':'.';
+  return s;
+}
+
+/* ---------- auth ---------- */
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  mode=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  $('aGo').textContent=mode==='new'?'Create account':'Log in';$('aGo').className=(mode==='new'?'red':'blue')+' go';
+  $('aErr').textContent='';$('sugg').innerHTML='';
+});
+$('pwShow').onclick=()=>{const p=$('uPw');p.type=p.type==='password'?'text':'password';$('pwShow').textContent=p.type==='password'?'Show':'Hide'};
+function checkName(n){
+  if(n.length<3)return 'Username needs at least 3 characters.';
+  if(n.length>20)return 'Username can be at most 20 characters.';
+  if(!/^[A-Za-z0-9_]+$/.test(n))return 'Use only letters, numbers and _.';
+  if(badCompact(n,true))return "That username has been flagged. Pick a different one.";
+  return null;
+}
+async function suggest(n){
+  const base=n.replace(/[^A-Za-z0-9_]/g,'').slice(0,14);
+  const ideas=[base+Math.floor(10+Math.random()*90),'The_'+base,base+'_Roasts',base+Math.floor(100+Math.random()*900),'Real'+base,base+'_'+['Flame','Burn','Heat','Blaze'][Math.floor(Math.random()*4)],base+'X'];
+  const free=[];
+  for(const i of ideas){if(free.length>=4)break;if(i.length<3||i.length>20||checkName(i))continue;try{const s=await db.doc('users/'+i.toLowerCase()).get();if(!s.exists)free.push(i)}catch(e){}}
+  const box=$('sugg');box.innerHTML='';
+  free.forEach(f=>{const b=document.createElement('button');b.type='button';b.textContent=f;b.onclick=()=>{$('uName').value=f;box.innerHTML='';$('aErr').textContent='';$('uMsg').textContent=f+' is free.'};box.appendChild(b)});
+}
+let nameT=null;
+$('uName').addEventListener('input',()=>{
+  clearTimeout(nameT);$('sugg').innerHTML='';const n=$('uName').value.trim();
+  const e=checkName(n);
+  if(n.length===0){$('uMsg').textContent='Letters, numbers and _ only. 3–20 characters.';$('uMsg').style.color='';return}
+  if(e){$('uMsg').textContent=e;$('uMsg').style.color='var(--red2)';return}
+  if(mode!=='new'||!db){$('uMsg').textContent='';return}
+  $('uMsg').textContent='Checking…';$('uMsg').style.color='';
+  nameT=setTimeout(async()=>{try{const s=await db.doc('users/'+n.toLowerCase()).get();if($('uName').value.trim()!==n)return;
+    if(s.exists){$('uMsg').textContent=n+' is taken. Try one of these:';$('uMsg').style.color='var(--red2)';suggest(n)}
+    else{$('uMsg').textContent=n+' is free.';$('uMsg').style.color='var(--blue2)'}}catch(e){$('uMsg').textContent=''}},450);
+});
+$('fAuth').addEventListener('submit',async ev=>{
+  ev.preventDefault();const err=$('aErr');err.textContent='';
+  if(!db){err.textContent="Can't reach the game server. Try practice mode.";return}
+  const n=$('uName').value.trim(),pw=$('uPw').value,id=n.toLowerCase();
+  const ne=checkName(n);if(ne){err.textContent=ne;return}
+  if(pw.length<6){err.textContent='Password needs at least 6 characters.';return}
+  if(pw.length>1000){err.textContent='Password can be at most 1,000 characters.';return}
+  $('aGo').disabled=true;
+  try{
+    const s=await db.doc('users/'+id).get();
+    if(mode==='new'){
+      if(badCompact(pw,false)){err.textContent="That password has been flagged. Pick a different one.";return}
+      if(s.exists){err.textContent=n+' is already taken. Pick a free one below.';suggest(n);return}
+      const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+      const data={name:n,salt,hash:await hashPw(pw,salt),wins:0,losses:0,flames:0,created:Date.now()};
+      await db.doc('users/'+id).set(data);enter(id,data);
+    }else{
+      if(!s.exists){err.textContent='No player called '+n+'. Check the spelling or create a new account.';return}
+      const u=s.data();
+      if(await hashPw(pw,u.salt)!==u.hash){err.textContent='Wrong password.';return}
+      enter(id,u);
+    }
+  }catch(e){err.textContent='Something went wrong. Try again.'}
+  finally{$('aGo').disabled=false}
+});
+function enter(id,u){
+  me=id;meDisp=u.name;store.set('rb_user',id);$('uPw').value='';
+  $('meName').textContent=u.name;$('meName').classList.remove('hide');
+  $('lobName').textContent=u.name;paintStats(u);show('sLobby');countWaiting();
+}
+function paintStats(u){$('stW').textContent=u.wins||0;$('stL').textContent=u.losses||0;$('stF').textContent=u.flames||0}
+async function countWaiting(){
+  if(!db)return;
+  try{const q=await db.collection('queue').where('status','==','waiting').get();const n=q.docs.filter(d=>d.id!==me&&Date.now()-(d.data().ts||0)<25000).length;
+    $('waitingCount').textContent=n?n+(n===1?' player is':' players are')+' looking for a battle right now.':'No one is searching right now. Press Start and you\'ll be first in line.'}catch(e){$('waitingCount').textContent=''}
+}
+function logout(){stopSearch();cleanupMatch();me=null;store.del('rb_user');$('meName').classList.add('hide');$('setPanel').classList.add('hide');show('sAuth')}
+$('logoutBtn').onclick=logout;
+$('guestBot').onclick=()=>{me='guest';meDisp='Guest';startBot()};
+
+/* ---------- matchmaking ---------- */
+$('btnStart').onclick=startSearch;$('againBtn').onclick=()=>me==='guest'?startBot():startSearch();
+$('btnBot').onclick=startBot;$('srBot').onclick=()=>{stopSearch();startBot()};
+$('srCancel').onclick=()=>{stopSearch();show('sLobby');countWaiting()};
+$('lobbyBtn').onclick=()=>{cleanupMatch();if(me==='guest'){show('sAuth');return}show('sLobby');refreshMe();countWaiting()};
+async function refreshMe(){try{const s=await db.doc('users/'+me).get();if(s.exists)paintStats(s.data())}catch(e){}}
+let myCreated=0,waitNames=[];
+async function startSearch(){
+  if(!db||!me||me==='guest'){startBot();return}
+  cleanupMatch();show('sSearch');searching=true;$('srBot').classList.add('hide');$('reel').classList.remove('lock');
+  $('srTitle').innerHTML='Finding your opponent<span class="dots"></span>';$('srNote').textContent='Looking for someone else who started a roast battle.';
+  myCreated=Date.now();
+  await db.doc('queue/'+me).set({name:meDisp,ts:Date.now(),created:myCreated,status:'waiting',matchId:null});
+  hb=setInterval(()=>{if(searching)db.doc('queue/'+me).update({ts:Date.now()}).catch(()=>{})},8000);
+  let seen=null;
+  qUnsub=db.doc('queue/'+me).onSnapshot(s=>{
+    if(!searching||!s.exists)return;const d=s.data();
+    if(d.matchId&&d.matchId!==seen){seen=d.matchId;setTimeout(async()=>{if(!searching)return;const s2=await db.doc('queue/'+me).get();const id=s2.exists&&s2.data().matchId;if(id)found(id)},1200)}
+  });
+  spinReel();scan();
+}
+function spinReel(){
+  clearInterval(reelTimer);const filler=['???','Scanning','Searching','???'];
+  reelTimer=setInterval(()=>{const pool=waitNames.length?waitNames.concat(filler):filler;$('reelTxt').textContent=pool[Math.floor(Math.random()*pool.length)];$('reelTxt').style.color=Math.random()<.5?'var(--red2)':'var(--blue2)'},110);
+}
+async function scan(){
+  if(!searching)return;
+  try{
+    const q=await db.collection('queue').where('status','==','waiting').get();
+    const live=q.docs.filter(d=>d.id!==me&&Date.now()-(d.data().ts||0)<25000);
+    waitNames=live.map(d=>d.data().name);
+    if(searching){const alone=!live.length;
+      $('srTitle').innerHTML=alone?'No one else is playing right now':'Finding your opponent<span class="dots"></span>';
+      $('srNote').textContent=alone?"You're the only one here. Battle RoastBot now, or keep waiting and you'll be matched as soon as someone joins.":'Looking for someone else who started a roast battle.';
+      $('srBot').classList.toggle('hide',!alone);$('srBot').textContent=alone?'Battle RoastBot':'Nobody around? Fight RoastBot';}
+    const older=live.filter(d=>(d.data().created||0)<myCreated);
+    if(older.length){
+      const pick=older[Math.floor(Math.random()*older.length)],them=pick.id,id='m'+Date.now()+Math.random().toString(36).slice(2,7);
+      await db.doc('matches/'+id).set({p1:them,p1n:pick.data().name,p2:me,p2n:meDisp,turn:them,n:0,turnStart:Date.now(),status:'live',created:Date.now()});
+      await db.doc('queue/'+them).update({status:'matched',matchId:id});
+      await new Promise(r=>setTimeout(r,900));
+      const chk=await db.doc('queue/'+them).get();
+      if(searching&&chk.exists&&chk.data().matchId===id){found(id);return}
+      db.doc('matches/'+id).update({status:'void'}).catch(()=>{});
+    }
+  }catch(e){}
+  searchTimer=setTimeout(scan,3000);
+}
+async function found(id){
+  if(!searching)return;searching=false;clearTimeout(searchTimer);clearInterval(hb);if(qUnsub){qUnsub();qUnsub=null}
+  db.doc('queue/'+me).update({status:'matched',matchId:id}).catch(()=>{});
+  const s=await db.doc('matches/'+id).get();if(!s.exists||s.data().status==='void'){startSearch();return}
+  const m=s.data(),opp=m.p1===me?m.p2n:m.p1n;
+  clearInterval(reelTimer);$('reelTxt').textContent=opp;$('reelTxt').style.color='#fff';$('reel').classList.add('lock');
+  $('srTitle').textContent='Opponent found!';$('srNote').textContent='Get ready…';
+  setTimeout(()=>joinMatch(id),1600);
+}
+function stopSearch(){
+  if(searching&&db&&me&&me!=='guest')db.doc('queue/'+me).delete().catch(()=>{});
+  searching=false;clearTimeout(searchTimer);clearInterval(hb);clearInterval(reelTimer);if(qUnsub){qUnsub();qUnsub=null}
+}
+
+/* ---------- battle ---------- */
+const TURN=60,TOTAL=6;
+function joinMatch(id){
+  bot=false;matchId=id;match=null;roasts=[];recorded=false;show('sBattle');resetComposer();
+  const t=setTimeout(()=>{if(!match)$('turnTxt').textContent='Still connecting…'},10000);
+  mUnsub=db.doc('matches/'+id).onSnapshot(s=>{if(!s.exists)return;clearTimeout(t);match=s.data();render()});
+  rUnsub=db.collection('matches/'+id+'/roasts').onSnapshot(q=>{roasts=q.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>a.ts-b.ts);render()});
+  clearInterval(tick);tick=setInterval(timerTick,1000);
+}
+function cleanupMatch(){
+  if(mUnsub){mUnsub();mUnsub=null}if(rUnsub){rUnsub();rUnsub=null}clearInterval(tick);clearTimeout(botT);
+  if(listening&&dict)dict.stop().catch(()=>{});match=null;roasts=[];matchId=null;
+}
+function resetComposer(){$('box').value='';$('cErr').textContent='';$('hear').textContent='';onBox()}
+function iAmP1(){return match&&match.p1===me}
+function flames(id){return roasts.filter(r=>r.by===id).reduce((a,r)=>a+(r.flames||0),0)}
+const FL='<svg viewBox="0 0 24 24"><path d="M12 2c1.5 4.5 7 6.5 7 12.5a7 7 0 0 1-14 0c0-3 1.5-4.6 3-6 0 2.3.8 3.7 2.3 4.5C9.6 8.5 10.5 5 12 2z" fill="currentColor"/></svg>';
+function render(){
+  if(!match)return;
+  const p1=match.p1,p2=match.p2;
+  $('nR').textContent=match.p1n+(p1===me?' (you)':'');$('nB').textContent=match.p2n+(p2===me?' (you)':'');
+  $('flR').textContent=flames(p1);$('flB').textContent=flames(p2);
+  $('fR').classList.toggle('turn',match.status==='live'&&match.turn===p1);$('fB').classList.toggle('turn',match.status==='live'&&match.turn===p2);
+  const myTurn=match.status==='live'&&match.turn===me;
+  $('turnTxt').textContent=match.status!=='live'?'Battle over':myTurn?'Your turn. Roast them!':(match.turn===p1?match.p1n:match.p2n)+' is cooking up a roast…';
+  $('turnTxt').style.color=myTurn?'var(--red2)':'';
+  $('roundTxt').textContent='Roast '+Math.min(match.n+1,TOTAL)+' of '+TOTAL;
+  $('box').disabled=!myTurn;$('sendBtn').disabled=!myTurn;$('mic').disabled=!myTurn;
+  // feed
+  const feed=$('feed'),nearBottom=feed.scrollHeight-feed.scrollTop-feed.clientHeight<80;
+  feed.innerHTML='';
+  if(!roasts.length){const e=document.createElement('div');e.className='empty';e.textContent=myTurn?'You go first. Make it count.':'Waiting for the first roast…';feed.appendChild(e)}
+  roasts.forEach(r=>{
+    const el=document.createElement('div');el.className='msg '+(r.by===p1?'r':'b')+(r.skip?' skip':'');
+    const who=document.createElement('small');who.textContent=(r.by===p1?match.p1n:match.p2n)+(r.flames?' · '+r.flames+' flame'+(r.flames>1?'s':''):'');
+    const tx=document.createElement('div');tx.textContent=r.text;el.append(who);if(r.react){const rc=document.createElement('div');rc.className='react';rc.textContent=r.react;el.append(rc)}el.append(tx);
+    if(r.by!==me&&!r.skip){
+      const rate=document.createElement('div');rate.className='rate';
+      const l=document.createElement('span');l.className='lbl';l.textContent=r.flames?'Your rating:':'Rate this burn:';rate.appendChild(l);
+      for(let k=1;k<=5;k++){const b=document.createElement('button');b.innerHTML=FL;b.setAttribute('aria-label',k+' flames');b.style.color=k<=(r.flames||0)?'#ff2438':'#2a2d38';b.onclick=()=>rateRoast(r,k);rate.appendChild(b)}
+      el.appendChild(rate);
+    }
+    feed.appendChild(el);
+  });
+  if(nearBottom||roasts.length)feed.scrollTop=feed.scrollHeight;
+  timerTick();
+  if(match.status!=='live'){
+    const unrated=roasts.some(r=>r.by!==me&&!r.skip&&!r.flames);
+    if(match.status==='done'&&unrated&&!bot){$('turnTxt').textContent='Battle over. Rate their last roasts to see who won!';$('turnTxt').style.color='var(--blue2)';
+      if(!match.doneAt||Date.now()-match.doneAt<20000){clearTimeout(window._rs);window._rs=setTimeout(render,20000-(Date.now()-(match.doneAt||Date.now())));return}}
+    showResult();
+  }
+}
+function timerTick(){
+  if(!match||match.status!=='live'){$('timerBar').style.width='0%';$('claimBtn').classList.add('hide');return}
+  const el=(Date.now()-match.turnStart)/1000,left=Math.max(0,TURN-el);
+  $('timerBar').style.width=(left/TURN*100)+'%';$('timerBar').style.background=match.turn===match.p1?'var(--red)':'var(--blue)';
+  if(match.turn===me&&left<=0)postRoast('(Ran out of time. No roast this round.)',true);
+  $('claimBtn').classList.toggle('hide',bot||match.turn===me||el<TURN+30);
+}
+let posting=false;
+async function postRoast(text,skip){
+  if(posting||!match||match.turn!==me||match.status!=='live')return;posting=true;
+  const n=match.n,other=iAmP1()?match.p2:match.p1,done=n+1>=TOTAL;
+  const r={by:me,text,ts:Date.now(),flames:0,skip:!!skip};
+  try{
+    if(bot){r.id='r'+n;roasts.push(r);match=Object.assign({},match,{n:n+1,turn:other,turnStart:Date.now(),status:done?'done':'live'});render();if(!done)botTurn();else botRateAll()}
+    else{await db.doc('matches/'+matchId+'/roasts/r'+n).set(r);await db.doc('matches/'+matchId).update({n:n+1,turn:other,turnStart:Date.now(),status:done?'done':'live',doneAt:done?Date.now():null})}
+    resetComposer();
+  }catch(e){$('cErr').textContent='Could not send. Try again.'}
+  posting=false;
+}
+function send(){
+  const t=$('box').value.trim();$('cErr').textContent='';
+  if(!t)return;
+  if(t.length<3){$('cErr').textContent='That roast is a little short.';return}
+  const b=badText(t);
+  if(b){$('cErr').textContent='Flagged. Something in that roast isn\'t allowed. Rework it and send again.';return}
+  if(listening&&dict)dict.stop().catch(()=>{});
+  postRoast(t,false);
+}
+function onBox(){const box=$('box');$('cnt').textContent=box.value.length;box.style.height='auto';box.style.height=Math.min(box.scrollHeight,160)+'px'}
+$('box').addEventListener('input',()=>{onBox();$('cErr').textContent=''});
+$('box').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
+$('sendBtn').onclick=send;
+$('mic').onclick=()=>{
+  if(!dict)return;
+  if(listening){dict.stop().catch(()=>{});return}
+  dict.start().catch(e=>{const r=(e&&(e.code||e.message))||'';$('cErr').textContent=String(r).includes('not_granted')?'Microphone access was declined, so voice typing is off. You can still type.':'Voice typing could not start. Try again.'});
+};
+async function rateRoast(r,k){
+  if(bot){r.flames=k;render();return}
+  try{await db.doc('matches/'+matchId+'/roasts/'+r.id).update({flames:k})}catch(e){}
+}
+$('leaveBtn').onclick=async()=>{
+  if(match&&match.status==='live'){const other=iAmP1()?match.p2:match.p1;
+    if(bot){match=Object.assign({},match,{status:'forfeit',winner:other})}
+    else{try{await db.doc('matches/'+matchId).update({status:'forfeit',winner:other})}catch(e){}}}
+  cleanupMatch();if(me==='guest'){show('sAuth');return}show('sLobby');refreshMe();countWaiting();
+};
+$('claimBtn').onclick=async()=>{try{await db.doc('matches/'+matchId).update({status:'forfeit',winner:me})}catch(e){}};
+function showResult(){
+  if(!match)return;clearInterval(tick);
+  const f1=flames(match.p1),f2=flames(match.p2);
+  let w=match.status==='forfeit'?match.winner:f1>f2?match.p1:f2>f1?match.p2:null;
+  $('rsNR').textContent=match.p1n;$('rsNB').textContent=match.p2n;$('rsR').textContent=f1;$('rsB').textContent=f2;
+  const t=$('resTitle');
+  if(!w){t.textContent='DRAW';t.style.color='#fff';$('resSub').textContent='Dead even. Run it back.'}
+  else if(w===me){t.textContent='YOU WIN';t.style.color='var(--red2)';$('resSub').textContent=match.status==='forfeit'?'Your opponent left the ring.':'You roasted them to a crisp.'}
+  else{t.textContent='YOU LOST';t.style.color='var(--blue2)';$('resSub').textContent=match.status==='forfeit'?'You left the battle.':'They brought more heat this time.'}
+  show('sResult');
+  if(!recorded&&!bot&&db&&me!=='guest'){recorded=true;
+    db.doc('users/'+me).get().then(s=>{if(!s.exists)return;const u=s.data();const upd={flames:(u.flames||0)+flames(me)};if(w===me)upd.wins=(u.wins||0)+1;else if(w)upd.losses=(u.losses||0)+1;return db.doc('users/'+me).update(upd)}).catch(()=>{});
+    db.doc('queue/'+me).delete().catch(()=>{});
+  }
+}
+
+/* ---------- RoastBot practice ---------- */
+const BOT=["You're the reason the instructions on shampoo say 'repeat'.","I'd agree with you, but then we'd both be wrong.","Your Wi-Fi signal has more personality than you.","You bring everyone so much joy. When you leave the room.","You're like a cloud. When you disappear, it's a beautiful day.","I've seen better comebacks from a boomerang I never threw.","Your secrets are safe with me. I never listen when you talk.","You have something on your chin. No, the third one.","If laziness were a sport, you'd still come in fourth.","You're proof that even autocorrect gives up sometimes.","Somewhere out there a tree is producing oxygen for you. It owes you an apology.","You type like your keyboard owes you money."];
+let botT=null;
+function startBot(){
+  stopSearch();cleanupMatch();bot=true;botBusy=false;recorded=false;matchId=null;
+  const first=Math.random()<.5;
+  match={p1:first?'bot':me,p1n:first?'RoastBot':meDisp,p2:first?me:'bot',p2n:first?meDisp:'RoastBot',turn:first?'bot':me,n:0,turnStart:Date.now(),status:'live'};
+  roasts=[];show('sBattle');resetComposer();render();clearInterval(tick);tick=setInterval(timerTick,1000);
+  if(first)botTurn();
+}
+const REACT=["That was your big move? I've been hit harder by a pop-up ad.","Wow. You really practiced that in the mirror and the mirror still said no.","I felt nothing. Not even a breeze.","Did you write that, or did it fall out of a fortune cookie?","Bold of you to call that a roast. It's barely room temperature.","I'd laugh, but I don't do charity.","That one's going in my museum of failed attempts.","You came to a roast battle with a wet match."];
+const SAVAGE=["You're not the main character. You're the loading screen.","Your best idea is still in the trial version.","You have the energy of a group project nobody wants to finish.","Even your shadow leaves early to avoid you.","Your comebacks come back with a return label.","You're a background extra who thinks the camera is following them.","Your confidence is the only thing about you with a plot twist.","You're a sequel nobody asked for, starring a cast that quit.","If being forgettable was a skill, you'd still forget to show up.","You're the human version of buffering at 99 percent.","Your personality called. It wants a refund.","You talk like a trailer for a movie that got cancelled."];
+let botBusy=false;
+function botTurn(){
+  clearTimeout(botT);if(botBusy)return;botBusy=true;
+  const started=Date.now(),myRoast=[...roasts].reverse().find(r=>r.by===me&&!r.skip),used=roasts.filter(r=>r.by==='bot').map(r=>r.text);
+  const typing=()=>{const f=$('feed');if(!f.querySelector('.typing')){const t=document.createElement('div');t.className='typing';t.textContent='RoastBot is typing…';f.appendChild(t);f.scrollTop=f.scrollHeight}};
+  typing();
+  const fallback=()=>{const pool=SAVAGE.filter(b=>!used.includes(b));return{reaction:myRoast?REACT[Math.floor(Math.random()*REACT.length)]:'',roast:pool[Math.floor(Math.random()*pool.length)],rating:2+Math.floor(Math.random()*3)}};
+  const ask=async()=>{
+    if(!sampler)return fallback();
+    const prompt=`You are RoastBot, a savage, cocky roast-battle champion in a game. Your opponent's username is "${meDisp}".
+${myRoast?`They just roasted you with: """${myRoast.text}"""`:'You are going first.'}
+Earlier roasts you already used (do not repeat): ${JSON.stringify(used)}
+
+Write JSON only: {"reaction": string, "roast": string, "rating": number}
+- "reaction": ${myRoast?'one short, dismissive line reacting to THEIR roast specifically: mock how weak, stale or try-hard it was, quoting or referencing what they said.':'empty string.'}
+- "roast": one brutal, cutting roast aimed at them (max 30 words). Be harsh and personal: their username, their weak comeback, their skills, their vibe. Make it sting.
+- "rating": 1-5, how good their roast honestly was (0 if they had none).
+Hard rules: no swear words, nothing sexual, no slurs, nothing about race, religion, disability, gender, sexuality or body weight, no threats or self-harm. Mean, not hateful.`;
+    const o=await sampler.json(prompt,{modelTier:'quick',cache:false});
+    if(!o||typeof o.roast!=='string'||!o.roast.trim())return fallback();
+    const rx=typeof o.reaction==='string'?o.reaction.trim().slice(0,200):'',rs=o.roast.trim().slice(0,300);
+    if(badText(rs)||(rx&&badText(rx)))return fallback();
+    return{reaction:myRoast?rx:'',roast:rs,rating:Math.max(1,Math.min(5,Math.round(+o.rating||3)))};
+  };
+  ask().catch(()=>fallback()).then(res=>{
+    const wait=Math.max(0,1800-(Date.now()-started));
+    botT=setTimeout(()=>{
+      botBusy=false;
+      if(!bot||!match||match.status!=='live')return;
+      if(myRoast&&!myRoast.flames)myRoast.flames=res.rating;
+      roasts.filter(r=>r.by===me&&!r.skip&&!r.flames).forEach(r=>r.flames=2+Math.floor(Math.random()*3));
+      const n=match.n,done=n+1>=TOTAL;
+      roasts.push({id:'r'+n,by:'bot',text:res.roast,react:res.reaction||'',ts:Date.now(),flames:0});
+      match=Object.assign({},match,{n:n+1,turn:me,turnStart:Date.now(),status:done?'done':'live'});
+      if(done)botRateAll();render();
+    },wait);
+  });
+}
+function botRateAll(){roasts.filter(r=>r.by===me&&!r.skip&&!r.flames).forEach(r=>r.flames=2+Math.floor(Math.random()*4));setTimeout(()=>{if(bot&&match)showResult()},2500);render()}
+
+/* ---------- settings ---------- */
+document.querySelectorAll('input[name=vstyle]').forEach(r=>{r.checked=r.value===vstyle;r.onchange=()=>{vstyle=r.value;store.set('rb_vstyle',vstyle)}});
+$('gear').onclick=()=>{const p=$('setPanel'),open=p.classList.toggle('hide');$('gear').setAttribute('aria-expanded',!open);$('logoutBtn').classList.toggle('hide',!me||me==='guest')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('setPanel').classList.add('hide')});
+window.addEventListener('beforeunload',()=>{if(searching&&db&&me)db.doc('queue/'+me).delete().catch(()=>{})});
+}
+</script>
+</body>
+</html>
